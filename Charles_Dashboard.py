@@ -22,7 +22,7 @@ st.set_page_config(
 #define functions
 
 #load data
-@st.cache 
+ 
 def load_data():
     df_agg = pd.read_csv(r'Aggregated_Metrics_By_Video.csv').iloc[1:,:]
     df_agg_sub = pd.read_csv(r'Aggregated_Metrics_By_Country_And_Subscriber_Status.csv') 
