@@ -21,48 +21,32 @@ st.set_page_config(
 
 #define functions
 
-#load data 
-df_agg = pd.read_csv(r'Aggregated_Metrics_By_Video.csv').iloc[1:,:]
-df_agg_sub = pd.read_csv(r'Aggregated_Metrics_By_Country_And_Subscriber_Status.csv') 
-df_comments = pd.read_csv(r'All_Comments_Final.csv')
-df_time = pd.read_csv(r'Video_Performance_Over_Time.csv') 
+#load data
+@st.cache 
+def load_data():
+    df_agg = pd.read_csv(r'Aggregated_Metrics_By_Video.csv').iloc[1:,:]
+    df_agg_sub = pd.read_csv(r'Aggregated_Metrics_By_Country_And_Subscriber_Status.csv') 
+    df_comments = pd.read_csv(r'All_Comments_Final.csv')
+    df_time = pd.read_csv(r'Video_Performance_Over_Time.csv') 
+    df_agg.columns= ["Video", "Video title", "Video publish time","Comments added", "Shares", "Dislikes", "Likes", "Subscibers Lost","Subscribers Gained", "RPM USD", "CPM USD", "Avg percentage viewed", "Avg view duration", "Views", "Watch time (hours)", "Subscribers", "Est Revenue", "Impressions", "Impression click-through rate (%)"]
+    df_agg['CPM (USD)'] = df_agg['CPM USD'].fillna(df_agg['CPM USD'].median())
+    df_agg["Video publish time"] = pd.to_datetime(df_agg['Video publish time'], format="%b %d, %Y")
+    df_agg['Avg view duration'] = df_agg['Avg view duration'].apply(lambda x: datetime.strptime(x, '%H:%M:%S').time())
+    df_agg['Avg_duration_sec'] = df_agg['Avg view duration'].apply(lambda x: x.second + x.minute*60 + x.hour*3600)
+    df_agg['Engagement_ratio'] =  (df_agg['Comments added'] + df_agg['Shares'] +df_agg['Dislikes'] + df_agg['Likes']) /df_agg.Views
+    df_agg['Views / sub gained'] = df_agg['Views'] / df_agg['Subscribers Gained']
+    df_agg.sort_values('Video publish time', ascending = False, inplace = True)    
+    df_time['Date'] = df_time['Date'].str.replace('Sept', 'Sep')
+    df_time['Date'] = pd.to_datetime(df_time['Date'], format="%d %b %Y")
+    df_time.sort_values('Date', ascending = False, inplace = True)
+    return df_agg, df_agg_sub, df_comments, df_time
 
-#Rename columns due to ascii errors messing up column selection
-df_agg.columns= ["Video", "Video title", "Video publish time","Comments added", "Shares", "Dislikes", "Likes", "Subscibers Lost","Subscribers Gained", "RPM USD", "CPM USD", "Avg percentage viewed", "Avg view duration", "Views", "Watch time (hours)", "Subscribers", "Est Revenue", "Impressions", "Impression click-through rate (%)"]
-
-#Two missing values in CPM, fill with median
-df_agg['CPM (USD)'] = df_agg['CPM USD'].fillna(df_agg['CPM USD'].median())
-
-#Format Video pub­lish time as Date
-df_agg["Video publish time"] = pd.to_datetime(df_agg['Video publish time'], format="%b %d, %Y")
-
-#Format Avg view duration as time object. 
-df_agg['Avg view duration'] = df_agg['Avg view duration'].apply(lambda x: datetime.strptime(x, '%H:%M:%S').time())
-
-
-#Feature Engineering
-
-#Average duration of view in seconds
-df_agg['Avg_duration_sec'] = df_agg['Avg view duration'].apply(lambda x: x.second + x.minute*60 + x.hour*3600)
-
-
-df_agg['Engagement_ratio'] =  (df_agg['Comments added'] + df_agg['Shares'] +df_agg['Dislikes'] + df_agg['Likes']) /df_agg.Views
-
-df_agg['Views / sub gained'] = df_agg['Views'] / df_agg['Subscribers Gained']
-
-df_agg.sort_values('Video publish time', ascending = False, inplace = True)    
-
-df_time['Date'] = df_time['Date'].str.replace('Sept', 'Sep')
-
-df_time['Date'] = pd.to_datetime(df_time['Date'], format="%d %b %Y")
-
-df_time.sort_values('Date', ascending = False, inplace = True)
-
+df_agg, df_agg_sub, df_comments, df_time, = load_data()
 #engineer data
 df_agg_diff = df_agg.copy()
 metric_date_12mo = df_agg_diff['Video publish time'].max() - pd.DateOffset(months=12)
 median_agg = df_agg_diff[df_agg_diff['Video publish time'] >= metric_date_12mo].median(numeric_only=True)
-
+    
 # Create differences from baseline
 numeric_cols = np.array((df_agg_diff.dtypes == 'float64') | (df_agg_diff.dtypes == 'int64'))
 num_col_names = df_agg_diff.columns[numeric_cols]
@@ -158,9 +142,11 @@ if add_sidebar == 'Individual Video Analysis':
     col1, col2, col3, col4, col5 = st.columns(5)
     columns = [col1, col2, col3, col4, col5]
     
-    metric_cols = [c for c in df_agg.select_dtypes(include='number').columns]
-
-
+    metric_cols = [
+    'Views', 'Likes', 'Subscribers', 'Shares', 'Comments added',
+    'RPM USD', 'Avg percentage viewed', 'Avg_duration_sec',
+    'Engagement_ratio', 'Views / sub gained'
+]
 
     count = 0
     for i in metric_cols:
