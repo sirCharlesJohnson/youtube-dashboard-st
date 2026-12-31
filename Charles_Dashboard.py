@@ -85,7 +85,7 @@ df_time_diff = pd.merge(
 df_time_diff['days_published'] = (df_time_diff['Date'] - df_time_diff['Video publish time']).dt.days
 
 # get 12 months of data ratheer than all data
-date_12mo = df_agg['Video publish time'].max() - pd.DataOffset(months =12)
+date_12mo = df_agg['Video publish time'].max() - pd.DateOffset(months =12)
 df_time_diff_yr = df_time_diff[df_time_diff['Video publish time'] >= date_12mo]
 
 # get daily view data (first 30), median & percentiles 
