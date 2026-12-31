@@ -171,11 +171,14 @@ if add_sidebar == 'Individual Video Analysis':
     # Filter agg data for only the video selected by user
     agg_filtered = df_agg[df_agg['Video title'] == video_select]
     agg_diff_filtered = df_agg_diff[df_agg_diff['Video title'] == video_select]
-    
+    agg_sub_filtered = df_agg_sub[df_agg_sub['Video Title'] == video_select].copy()
+
     # Simplify the way the country is displayed in DF
-    agg_diff_filtered['Country'] = agg_diff_filtered['Country Code'].apply(audience_simple)
-    
-    agg_diff_filtered.sort_values('Is Subscribed', inplace=True)
+    agg_sub_filtered['Country'] = agg_sub_filtered['Country Code'].apply(
+        lambda x: 'USA' if x == 'US' else ('India' if x == 'IN' else 'Other')
+    )
+    agg_sub_filtered.sort_values('Is Subscribed', inplace=True)
+
     
     
 
