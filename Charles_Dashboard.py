@@ -20,6 +20,28 @@ st.set_page_config(
 
 
 #define functions
+def style_negative(v, props=''):
+    """ Style negative values in dataframe"""
+    try:
+        return props if v < 0 else None
+    except:
+        pass
+    
+def style_positive(v, props='1'):
+    """ Style positive values in dataframe"""
+    try:
+        return props if v > 0 else None
+    except:
+        pass
+    
+def audience_simple(country):
+    """Show top countries"""
+    if country == 'US':
+        return 'USA'
+    elif country == 'IN':
+        return 'India'
+    else:
+        return 'Other'
 
 #load data
  
@@ -42,6 +64,7 @@ def load_data():
     return df_agg, df_agg_sub, df_comments, df_time
 
 df_agg, df_agg_sub, df_comments, df_time, = load_data()
+
 #engineer data
 df_agg_diff = df_agg.copy()
 metric_date_12mo = df_agg_diff['Video publish time'].max() - pd.DateOffset(months=12)
@@ -61,6 +84,16 @@ df_time_diff = pd.merge(
 )
 df_time_diff['days_published'] = (df_time_diff['Date'] - df_time_diff['Video publish time']).dt.days
 
+# get 12 months of data ratheer than all data
+date_12mo = df_agg['Video publish time'].max() - pd.DataOffset(months =12)
+df_time_diff_yr = df_time_diff[df_time_diff['Video publish time'] >= date_12mo]
+
+# get daily view data (first 30), median & percentiles 
+views_days = pd.pivot_table(df_time_diff_yr,index= 'days_published',values ='Views', aggfunc = [np.mean,np.median,lambda x: np.percentile(x, 80),lambda x: np.percentile(x, 20)]).reset_index()
+views_days.columns = ['days_published','mean_views','median_views','80pct_views','20pct_views']
+views_days = views_days[views_days['days_published'].between(0,30)]
+views_cumulative = views_days.loc[:,['days_published','median_views','80pct_views','20pct_views']] 
+views_cumulative.loc[:,['median_views','80pct_views','20pct_views']] = views_cumulative.loc[:,['median_views','80pct_views','20pct_views']].cumsum()
 
 ## What metrics will be relevant?
 ## Difference form baseline
@@ -130,12 +163,21 @@ if add_sidebar == 'Aggregate Metrics':
     
 ## Individual video
 if add_sidebar == 'Individual Video Analysis':
+    # st.selectbox takes in a tuple so we need to make a tuple of all the videos
     st.title("Individual Video Analysis")
     videos = tuple(df_agg['Video title'])
     video_select = st.selectbox('Pick a Video:', videos)
-
+    
+    # Filter agg data for only the video selected by user
     agg_filtered = df_agg[df_agg['Video title'] == video_select]
     agg_diff_filtered = df_agg_diff[df_agg_diff['Video title'] == video_select]
+    
+    # Simplify the way the country is displayed in DF
+    agg_diff_filtered['Country'] = agg_diff_filtered['Country Code'].apply(audience_simple)
+    
+    agg_diff_filtered.sort_values('Is Subscribed', inplace=True)
+    
+    
 
 
     st.subheader("Video Performance vs. 12-Month Baseline")
