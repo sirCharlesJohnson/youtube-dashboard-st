@@ -2,7 +2,7 @@
 
 An interactive analytics dashboard built in Python and Streamlit to evaluate channel-wide KPIs and individual video performance against 12-month median baselines.
 
-🔗 **Live App:** [Launch YouTube Performance Dashboard](https://streamlit.app)
+🔗 **Live App:** [Launch YouTube Performance Dashboard](https://https://youtube-dashboard-st-y5vk5utbnkkxhtk87kngp7.streamlit.app/)
 
 ---
 
@@ -34,7 +34,7 @@ An interactive analytics dashboard built in Python and Streamlit to evaluate cha
 
 To run locally:
 ```bash
-git clone https://github.com
+git clone https://https://github.com
 cd youtube-dashboard-st
 pip install -r requirements.txt
 streamlit run Charles_Dashboard.py
